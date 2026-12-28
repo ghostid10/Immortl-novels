@@ -6,51 +6,160 @@
 <title>Immortal Translations</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; padding: 24px; font-family: sans-serif; line-height: 1.8;
+    margin: 0; padding: 16px; font-family: sans-serif; line-height: 1.9;
     background: var(--tg-theme-bg-color, #fff);
     color: var(--tg-theme-text-color, #111);
+  }
+  h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.7; }
+  button {
+    font: inherit; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer;
+    background: var(--tg-theme-secondary-bg-color, #eee);
+    color: var(--tg-theme-text-color, #111);
+  }
+  .item { display: flex; gap: 12px; align-items: center; width: 100%; margin-bottom: 8px; text-align: left; }
+  .item img { width: 56px; height: 76px; object-fit: cover; border-radius: 6px; }
+  .item small { display: block; opacity: .7; }
+  .bar { display: flex; gap: 8px; justify-content: space-between; margin: 12px 0; }
+  #reader { user-select: none; -webkit-user-select: none; }
+  #mark {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; display: none;
+    opacity: .06; font-size: 14px; line-height: 5; word-spacing: 40px; transform: rotate(-20deg) scale(1.5);
   }
 </style>
 </head>
 <body>
-  <h2>Immortal Translations</h2>
-  <p id="status">စစ်ဆေးနေပါတယ်…</p>
+<div id="view">ခဏစောင့်ပါ…</div>
+<div id="mark"></div>
 
 <script>
-  // secure-api function URL
   const API_URL = "https://xxrquuotucezjxzabzwt.supabase.co/functions/v1/secure-api";
-
   const tg = window.Telegram?.WebApp;
-  const status = document.getElementById("status");
+  const view = document.getElementById("view");
+  const mark = document.getElementById("mark");
+  let coins = 0, size = 17, back = null, busy = false;
   tg?.ready();
   tg?.expand();
+  tg?.BackButton.onClick(() => back && run(back));
 
-  async function start() {
-    if (!tg) {
-      status.textContent = "Telegram script (telegram-web-app.js) မတက်ပါ။ Internet/VPN စစ်ပြီး ပြန်ဖွင့်ပါ။";
-      return;
-    }
-    if (!tg.initData) {
-      status.textContent = "Telegram Bot ထဲကနေ ဖွင့်ပါ။";
-      return;
-    }
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ initData: tg.initData }),
-      });
-      const data = await res.json();
-      status.textContent = res.ok
-        ? `✅ မင်္ဂလာပါ ${data.user.first_name} (ID: ${data.user.id})`
-        : `❌ Error: ${data.error || data.message || res.status}`;
-    } catch (e) {
-      status.textContent = "❌ Server ကို ချိတ်မရပါ: " + e.message;
-    }
+  async function api(action, id) {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData, action, id }),
+    });
+    const data = await res.json();
+    if (data.error || !res.ok) throw new Error(data.error || data.message || res.status);
+    return data;
   }
-  start();
+
+  // စာသားအားလုံး textContent နဲ့ပဲ ထည့် (HTML injection ကာကွယ်)
+  function el(tag, text, cls) {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function item(title, sub, onClick, img) {
+    const b = el("button", undefined, "item");
+    if (img) { const i = el("img"); i.src = img; i.alt = ""; b.append(i); }
+    const box = el("div", title);
+    if (sub) box.append(el("small", sub));
+    b.append(box);
+    b.onclick = () => run(onClick);
+    return b;
+  }
+
+  function show(title, nodes, backTo, reading) {
+    back = backTo;
+    tg.BackButton[backTo ? "show" : "hide"]();
+    mark.style.display = reading ? "block" : "none";
+    view.replaceChildren(el("h2", title), ...nodes);
+    window.scrollTo(0, 0);
+  }
+
+  async function run(fn) {
+    if (busy) return;
+    busy = true;
+    try { await fn(); }
+    catch (e) { tg.showAlert("Error: " + e.message); }
+    finally { busy = false; }
+  }
+
+  async function home() {
+    const d = await api("home");
+    coins = d.coins;
+    const list = d.novels.map((n) =>
+      item(n.title, [n.author, n.genre].filter(Boolean).join(" • "), () => volumes(n), n.cover_url));
+    if (!list.length) list.push(el("p", "ဝတ္ထု မရှိသေးပါ။"));
+    show("📚 Immortal Translations", [el("p", `🪙 ${coins} Coin`), ...list], null);
+  }
+
+  async function volumes(novel) {
+    const d = await api("volumes", novel.id);
+    const list = d.volumes.map((v) => item(
+      v.title,
+      v.open ? "✅ ဖတ်လို့ရပါပြီ" : `🔒 ${v.price} Coin`,
+      () => v.open ? chapters(novel, v) : buy(novel, v)));
+    show(novel.title, [el("p", `🪙 ${coins} Coin`), ...list], home);
+  }
+
+  async function buy(novel, v) {
+    const ok = await new Promise((done) =>
+      tg.showConfirm(`${v.title} ကို ${v.price} Coin နဲ့ ဝယ်မလား?`, done));
+    if (!ok) return;
+    const r = await api("buy", v.id);
+    if (r.status === "not_enough_coins") {
+      tg.showAlert(`Coin မလုံလောက်ပါ။ လက်ကျန် ${r.coins} Coin`);
+      return;
+    }
+    if (r.status !== "ok" && r.status !== "already_unlocked") throw new Error(r.status);
+    coins = r.coins;
+    tg.HapticFeedback?.notificationOccurred("success");
+    await volumes(novel);
+  }
+
+  async function chapters(novel, v) {
+    const d = await api("chapters", v.id);
+    const list = d.chapters.map((c, i) =>
+      item(`အခန်း (${c.chapter_num})`, c.title, () => read(novel, v, d.chapters, i)));
+    show(v.title, list, () => volumes(novel));
+  }
+
+  async function read(novel, v, all, i) {
+    const c = await api("chapter", all[i].id);
+    const text = el("div");
+    text.id = "reader";
+    text.style.fontSize = size + "px";
+    text.append(...c.paragraphs.map((p) => el("p", p)));
+
+    const nav = (label, fn, off) => {
+      const b = el("button", label);
+      b.disabled = off;
+      if (off) b.style.opacity = .3;
+      b.onclick = fn;
+      return b;
+    };
+    const zoom = (step) => () => {
+      size = Math.min(28, Math.max(13, size + step));
+      text.style.fontSize = size + "px";
+    };
+    const top = el("div", undefined, "bar");
+    top.append(nav("A−", zoom(-2)), nav("A+", zoom(2)));
+    const bottom = el("div", undefined, "bar");
+    bottom.append(
+      nav("‹ ရှေ့အခန်း", () => run(() => read(novel, v, all, i - 1)), i === 0),
+      nav("နောက်အခန်း ›", () => run(() => read(novel, v, all, i + 1)), i === all.length - 1));
+
+    mark.textContent = `ID ${tg.initDataUnsafe.user.id}  `.repeat(120);
+    show(`အခန်း (${c.chapter_num}) ${c.title}`, [top, text, bottom], () => chapters(novel, v), true);
+  }
+
+  if (!tg) view.textContent = "Telegram script မတက်ပါ။ Internet/VPN စစ်ပြီး ပြန်ဖွင့်ပါ။";
+  else if (!tg.initData) view.textContent = "Telegram Bot ထဲကနေ ဖွင့်ပါ။";
+  else home().catch((e) => (view.textContent = "❌ Error: " + e.message));
 </script>
 </body>
 </html>
