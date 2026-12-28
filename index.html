@@ -6,8 +6,7 @@
 <title>Immortal Translations</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root { --bg:#f6f5fa; --card:#fff; --text:#1b1a24; --muted:#6f6c80; --line:#e6e3ee; --accent:#5b45d6; --on:#fff; --gold:#a86b00; }
-  :root.dark { --bg:#100f17; --card:#1b1926; --text:#eeecf6; --muted:#9c98b0; --line:#2c2939; --accent:#8b78ff; --on:#fff; --gold:#f2bd4b; }
+  :root { --bg:#0d0b16; --card:#1a1728; --text:#f1eef9; --muted:#a29cba; --line:#2e2945; --accent:#e9b552; --on:#231703; --gold:#f4c766; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Pyidaungsu",system-ui,sans-serif; line-height:1.8; }
   #view { padding:14px 14px 40px; max-width:640px; margin:0 auto; }
@@ -17,7 +16,7 @@
   button.busy { animation:pulse .7s ease-in-out infinite alternate; }
   @keyframes pulse { to { opacity:.5; } }
   button:disabled { opacity:.35; }
-  .primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:700; }
+  .primary { background:linear-gradient(135deg,#ffe0a0,#d99a2b); box-shadow:0 4px 14px #d99a2b40; border-color:var(--accent); color:var(--on); font-weight:700; }
   .wide { width:100%; margin-top:10px; }
   .row { display:flex; gap:10px; align-items:center; }
   .row button { white-space:nowrap; }
@@ -43,6 +42,28 @@
   .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:12px; }
   .clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .sub { padding:0 0 8px 12px; } .sub button { width:100%; text-align:left; margin-bottom:6px; font-size:14px; }
+  /* theme */
+  body { background:radial-gradient(110% 55% at 100% 0,#3a2373 0,transparent 60%), radial-gradient(80% 40% at 0 25%,#15284f 0,transparent 70%), var(--bg); background-attachment:fixed; min-height:100vh; }
+  #view { animation:in .28s ease; } @keyframes in { from { opacity:0; transform:translateY(8px); } }
+  .brand { display:flex; gap:10px; align-items:center; }
+  .seal { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; font:700 23px/1 serif; color:#2a1a02; background:linear-gradient(145deg,#ffe7ad,#c8891f); box-shadow:0 0 18px #e9b55266; }
+  .word { font:800 19px/1.1 Georgia,serif; letter-spacing:3px; background:linear-gradient(180deg,#fff1c9,#e0a53c); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .word small { display:block; font:600 9px/1.6 system-ui,sans-serif; letter-spacing:5.6px; color:var(--muted); }
+  .feature { position:relative; overflow:hidden; border-radius:18px; border:1px solid #ffffff1f; margin:14px 0 10px; width:100%; padding:0; text-align:left; display:block; background:#241c44; }
+  .feature .bg { position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(18px) brightness(.45); }
+  .feature .in { position:relative; display:flex; gap:14px; padding:14px; align-items:center; }
+  .feature .cover { width:104px; flex:none; border-radius:10px; box-shadow:0 8px 20px #000a; }
+  .feature .title { font-size:16px; line-height:1.7; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:0 10px; background:#e9b55233; color:var(--gold); }
+  .go { display:inline-block; margin-top:8px; padding:3px 16px; border-radius:99px; font-size:13px; font-weight:700; color:var(--on); background:linear-gradient(135deg,#ffe0a0,#d99a2b); }
+  .book { border-radius:16px; box-shadow:0 8px 22px #0007; border-color:#ffffff14; position:relative; }
+  .new { position:absolute; top:8px; left:8px; background:#e5484d; color:#fff; font-size:10px; font-weight:800; border-radius:6px; padding:1px 7px; }
+  .nav { position:fixed; left:0; right:0; bottom:0; z-index:4; display:grid; grid-template-columns:repeat(4,1fr); background:#14111fee; border-top:1px solid var(--line); padding:4px 6px calc(4px + env(safe-area-inset-bottom)); }
+  .nav button { border:0; background:none; box-shadow:none; color:var(--muted); font-size:11px; line-height:1.5; padding:3px; }
+  .nav button b { display:block; font-size:19px; font-weight:400; } .nav button.on { color:var(--gold); background:none; }
+  .spacer { height:64px; }
+  body.read { background:var(--bg); }
+  body.read:not(.night) { --muted:#7a6f66; }
   /* reader */
   body.read #view { padding-top:8px; }
   .rhead { display:flex; gap:10px; align-items:center; padding-bottom:6px; margin-bottom:12px; border-bottom:1px solid var(--line); }
@@ -128,13 +149,18 @@ function show(nodes, backTo, isReader) {
 }
 
 const header = () => h("div", { className: "row between" },
-  h("h1", {}, "Immortal Translations"),
+  h("div", { className: "brand" }, h("div", { className: "seal" }, "仙"),
+    h("div", { className: "word" }, "IMMORTAL", h("small", {}, "TRANSLATIONS"))),
   h("button", { className: "coin", onclick: topupPage }, `💰 ${coins}  ＋`));
 
 function tabs(active) {
-  return h("div", { className: "tabs" }, [["ဝတ္ထုများ", home], ["ကျွန်ုပ်စာအုပ်", () => library("owned")], ["Coin မှတ်တမ်း", () => library("history")]]
-    .map(([label, fn], i) => h("button", { className: i === active ? "on" : "", onclick: fn }, label)));
+  const items = [["🏠", "ပင်မ", home], ["📚", "ကျွန်ုပ်စာအုပ်", () => library("owned")],
+    ["🧾", "မှတ်တမ်း", () => library("history")], ["💰", "Coin ဖြည့်", topupPage]];
+  return [h("div", { className: "spacer" }), h("nav", { className: "nav" }, items.map(([icon, label, fn], i) =>
+    h("button", { className: i === active ? "on" : "", onclick: fn }, h("b", {}, icon), label)))];
 }
+
+const fresh = (n) => n.updated && Date.now() - new Date(n.updated) < 3 * 864e5;
 
 // ---------- ပင်မ ----------
 async function home() {
@@ -153,6 +179,7 @@ async function home() {
       && (!genre || (n.genre || "").includes(genre)));
     grid.replaceChildren(...list.slice(0, limit).map((n) =>
       h("button", { className: "book", onclick: () => novel(n.id) }, cover(n.cover_url),
+        fresh(n) && h("span", { className: "new" }, "NEW"),
         h("div", { className: "meta" }, h("div", { className: "title" }, n.title),
           h("div", { className: "muted" }, n.chapters ? `အခန်း ${n.last_chapter} အထိ` : "မကြာမီ")))));
     if (!list.length) grid.replaceChildren(h("p", { className: "muted" }, "မတွေ့ပါ။"));
@@ -166,12 +193,18 @@ async function home() {
   search.oninput = () => { limit = 30; draw(); };
   draw();
   const last = recent[0];
-  show([header(), tabs(0),
+  const top = novels.find((n) => n.chapters);  // နောက်ဆုံး update ဖြစ်တဲ့ ဝတ္ထု
+  const feature = top && h("button", { className: "feature", onclick: () => novel(top.id) },
+    h("div", { className: "bg", style: top.cover_url ? `background-image:url("${encodeURI(top.cover_url)}")` : "" }),
+    h("div", { className: "in" }, cover(top.cover_url), h("div", { className: "grow" },
+      h("span", { className: "tag" }, "🔥 နောက်ဆုံးထွက်"), h("div", { className: "title" }, top.title),
+      h("div", { className: "muted" }, `အခန်း ${top.last_chapter} အထိ`), h("span", { className: "go" }, "ဖတ်မည် ›"))));
+  show([header(), feature,
     last && h("button", { className: "card", onclick: () => read(last.chapter_id) }, cover(last.cover_url),
       h("div", { className: "grow" }, h("div", { className: "muted" }, "ဆက်ဖတ်ရန်"),
         h("div", { className: "title" }, last.title), h("div", { className: "muted" }, `အခန်း ${last.chapter_num}`)),
       h("span", {}, "▶")),
-    search, genres.length ? chips : h("div", { className: "chips" }), grid, more], null);
+    h("h3", {}, "✨ ဝတ္ထုအားလုံး"), search, genres.length ? chips : h("div", { className: "chips" }), grid, more, tabs(0)], null);
 }
 
 async function library(kind) {
@@ -184,8 +217,8 @@ async function library(kind) {
     : d.history.map((r) => h("div", { className: "box row between" },
         h("div", {}, why[r.reason] || r.reason, h("div", { className: "muted" }, day(r.created_at))),
         h("div", { className: "coin" }, `${r.amount > 0 ? "+" : ""}${r.amount}`)));
-  show([header(), tabs(kind === "owned" ? 1 : 2),
-    list.length ? list : h("p", { className: "muted" }, "မှတ်တမ်း မရှိသေးပါ။")], home);
+  show([header(), h("h3", {}, kind === "owned" ? "📚 ကျွန်ုပ်စာအုပ်" : "🧾 Coin မှတ်တမ်း"),
+    list.length ? list : h("p", { className: "muted" }, "မှတ်တမ်း မရှိသေးပါ။"), tabs(kind === "owned" ? 1 : 2)], home);
 }
 
 // ---------- ဝတ္ထုအသေးစိတ် ----------
@@ -397,7 +430,8 @@ else if (!tg.initData) view.textContent = "Telegram Bot ထဲကနေ ဖွ�
 else {
   tg.ready();
   tg.expand();
-  if (tg.colorScheme === "dark") document.documentElement.classList.add("dark");
+  // Telegram ရဲ့ ခေါင်းတန်းအရောင်ကို App နဲ့ ညီအောင်
+  try { tg.setHeaderColor("#0d0b16"); tg.setBackgroundColor("#0d0b16"); } catch {}
   tg.BackButton.onClick(() => back && run(back));
   // ခလုတ်နှိပ်တိုင်း တုန်ခါမှု (ဖုန်း) + iOS မှာ :active အလုပ်လုပ်စေရန်
   document.addEventListener("click", (e) => {
