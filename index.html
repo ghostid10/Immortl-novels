@@ -115,27 +115,14 @@
     tg.showAlert("နံပါတ် ကူးပြီးပါပြီ: " + text);
   }
 
-  // ပုံကို သေးအောင်လုပ်ပြီး JPEG (base64) ပြောင်း
-  // createImageBitmap က Android WebView တချို့မှာ မရလို့ <img> နဲ့ ဖတ်သည်
-  function shrink(file) {
-    return new Promise((done, fail) => {
-      const reader = new FileReader();
-      reader.onerror = () => fail(new Error("ပုံဖိုင် ဖတ်မရပါ"));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => fail(new Error("ဒီပုံအမျိုးအစား မရပါ။ Screenshot (JPG/PNG) ကို ရွေးပါ။"));
-        img.onload = () => {
-          const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-          const c = el("canvas");
-          c.width = Math.round(img.naturalWidth * k);
-          c.height = Math.round(img.naturalHeight * k);
-          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          done(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
+  // Preview မှာ ပေါ်နေပြီးသား ပုံကိုပဲ သုံးသည် (ဖိုင်ကို ထပ်မဖတ်ပါ — Android တချို့မှာ ထပ်ဖတ်မရ)
+  function shrink(img) {
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = el("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
   }
 
   async function topupPage() {
@@ -165,11 +152,13 @@
     send.style.cssText = "width:100%;margin-top:12px";
     send.onclick = () => run(async () => {
       if (!file.files[0]) return tg.showAlert("ပြေစာပုံ အရင်ရွေးပါ။");
+      if (!preview.complete || !preview.naturalWidth)
+        return tg.showAlert("ဒီဖုန်းမှာ ပုံဖတ်မရပါ။ အောက်က ခလုတ်နဲ့ Bot Chat ထဲ ပို့ပါ။");
       send.disabled = true;
       send.textContent = "ပို့နေပါတယ်…";
       try {
         const r = await api("topup", undefined,
-          { coins: Number(pack.value), image: await shrink(file.files[0]) });
+          { coins: Number(pack.value), image: shrink(preview) });
         if (r.status === "too_many") return tg.showAlert("စစ်ဆေးဆဲ ပြေစာ ၃ ခု ရှိနေပါပြီ။ ခဏစောင့်ပါ။");
         if (r.status !== "ok") throw new Error(r.status);
         tg.showAlert("ပြေစာ ရပါပြီ ✅ Admin စစ်ပြီးရင် Bot က အကြောင်းကြားပါမယ်။");
@@ -180,10 +169,15 @@
       }
     });
 
+    const chat = el("button", "💬 Bot Chat သို့ သွားမည်");
+    chat.style.width = "100%";
+    chat.onclick = () => tg.close();
+
     show("➕ Coin ဖြည့်ရန်", [
       el("p", "၁။ ဒီနံပါတ်ကို ငွေလွှဲပါ"), number,
       el("p", "၂။ လွှဲတဲ့ ပမာဏ ရွေးပါ"), pack,
       el("p", "၃။ ငွေလွှဲပြေစာ Screenshot ထည့်ပါ"), file, preview, send,
+      el("p", "ဒီမှာ ပို့မရရင် Bot Chat ထဲ 📎 နဲ့ ပြေစာပုံ ပို့ပါ။"), chat,
     ], home);
   }
 
