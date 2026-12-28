@@ -12,7 +12,10 @@
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Pyidaungsu",system-ui,sans-serif; line-height:1.8; }
   #view { padding:14px 14px 40px; max-width:640px; margin:0 auto; }
   button,input,select { font:inherit; color:inherit; }
-  button { cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:12px; padding:8px 14px; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:11px; padding:5px 12px; touch-action:manipulation; transition:transform .1s ease, filter .1s ease; }
+  button:not(:disabled):active { transform:scale(.94); filter:brightness(.86); }
+  button.busy { animation:pulse .7s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity:.5; } }
   button:disabled { opacity:.35; }
   .primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:700; }
   .wide { width:100%; margin-top:10px; }
@@ -41,6 +44,15 @@
   .clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .sub { padding:0 0 8px 12px; } .sub button { width:100%; text-align:left; margin-bottom:6px; font-size:14px; }
   /* reader */
+  body.read #view { padding-top:8px; }
+  .rhead { display:flex; gap:10px; align-items:center; padding-bottom:6px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+  .rhead .name { font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rhead .vol { font-size:11px; color:var(--muted); line-height:1.4; }
+  .rhead button { flex:none; font-weight:700; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px; margin-bottom:12px; }
+  .panel[hidden] { display:none; }
+  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin:4px 0; }
+  .seg button { font-size:13px; padding:4px; }
   body.read { --bg:#fbfaf7; --text:#23212a; --card:#fff; --line:#e7e3da; }
   body.read.sepia { --bg:#f3e8d2; --text:#43331f; --card:#fbf2df; --line:#e0cfae; }
   body.read.night { --bg:#0e0d12; --text:#c9c6d4; --card:#1a1822; --line:#2a2735; }
@@ -83,7 +95,11 @@ async function api(action, id, extra) {
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
-    if (k === "onclick") e.onclick = () => run(v);
+    if (k === "onclick") e.onclick = async () => {
+      e.classList.add("busy");
+      await run(v);
+      e.classList.remove("busy");
+    };
     else if (v !== undefined && v !== false) e[k] = v;
   }
   e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
@@ -274,11 +290,14 @@ async function read(id) {
     h("button", { disabled: !c.prev, onclick: () => read(c.prev) }, "‹ ရှေ့"),
     h("button", { onclick: toNovel }, "☰ မာတိကာ"),
     h("button", { disabled: !c.next, className: "primary", onclick: () => read(c.next) }, "နောက် ›"));
-  const title = [h("div", { className: "muted" }, c.volume.title), h("h2", {}, `အခန်း ${c.chapter_num} — ${c.title}`)];
+  const name = `အခန်း ${c.chapter_num} — ${c.title}`;
+  const head = (extra) => h("div", { className: "rhead" },
+    h("div", { className: "grow" }, h("div", { className: "name" }, name),
+      h("div", { className: "vol" }, c.volume.title)), extra);
 
   if (c.status === "locked") {
     coins = c.coins;
-    return show([title, h("div", { className: "box" },
+    return show([head(), h("div", { className: "box" },
       h("h2", {}, "🔒 ဒီစာစဉ်ကို မဝယ်ရသေးပါ"),
       h("div", { className: "muted" }, `လက်ကျန် ${coins} Coin`),
       h("button", { className: "primary wide", onclick: () => buy(c.volume, () => read(id)) }, `${c.volume.price} Coin နဲ့ ဝယ်ဖတ်မည်`),
@@ -286,20 +305,25 @@ async function read(id) {
   }
 
   const text = h("div", { id: "text" }, c.paragraphs.map((p) => h("p", {}, p)));
+  const marks = [];  // ရွေးထားတဲ့ ခလုတ်ကို အရောင်ပြ
   const style = () => {
     text.style.fontSize = prefs.size + "px";
     text.style.lineHeight = prefs.gap;
     document.body.className = "read " + prefs.theme;
+    for (const [b, key, value] of marks) b.className = prefs[key] === value ? "on" : "";
     save("prefs", prefs);
   };
   const tool = (label, fn) => { const b = h("button", {}, label); b.onclick = () => { fn(); style(); }; return b; };
-  const tools = h("div", { className: "chips" },
-    tool("A−", () => (prefs.size = Math.max(13, prefs.size - 1))),
-    tool("A+", () => (prefs.size = Math.min(28, prefs.size + 1))),
-    tool("↕ စာကြောင်းအကွာ", () => (prefs.gap = prefs.gap >= 2.4 ? 1.7 : +(prefs.gap + .35).toFixed(2))),
-    tool("☀️", () => (prefs.theme = "paper")), tool("📜", () => (prefs.theme = "sepia")), tool("🌙", () => (prefs.theme = "night")));
+  const pick = (label, key, value) => { const b = tool(label, () => (prefs[key] = value)); marks.push([b, key, value]); return b; };
+  const panel = h("div", { className: "panel", hidden: true },
+    h("div", { className: "seg" }, tool("A−", () => (prefs.size = Math.max(13, prefs.size - 1))),
+      tool("A+", () => (prefs.size = Math.min(28, prefs.size + 1)))),
+    h("div", { className: "seg" }, pick("ကျဉ်း", "gap", 1.7), pick("သင့်", "gap", 2), pick("ကျယ်", "gap", 2.4)),
+    h("div", { className: "seg" }, pick("☀️ အလင်း", "theme", "paper"), pick("📜 Sepia", "theme", "sepia"), pick("🌙 မှောင်", "theme", "night")));
+  const aa = h("button", {}, "Aa");
+  aa.onclick = () => (panel.hidden = !panel.hidden);
   $("mark").textContent = `ID ${tg.initDataUnsafe.user.id}  `.repeat(120);
-  show([title, tools, text, nav], toNovel, true);
+  show([head(aa), panel, text, nav], toNovel, true);
   style();
   // ရပ်ထားတဲ့နေရာ ပြန်သွား
   const pos = load("pos", {});
@@ -375,6 +399,11 @@ else {
   tg.expand();
   if (tg.colorScheme === "dark") document.documentElement.classList.add("dark");
   tg.BackButton.onClick(() => back && run(back));
+  // ခလုတ်နှိပ်တိုင်း တုန်ခါမှု (ဖုန်း) + iOS မှာ :active အလုပ်လုပ်စေရန်
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("button")) tg.HapticFeedback?.impactOccurred("light");
+  }, true);
+  document.addEventListener("touchstart", () => {}, { passive: true });
   home().catch((e) => (view.textContent = "❌ Error: " + e.message));
 }
 </script>
