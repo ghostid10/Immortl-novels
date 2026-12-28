@@ -87,6 +87,7 @@
   #text p { margin:0 0 1em; }
   #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--accent); z-index:3; }
   #mark { position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; opacity:.05; font-size:14px; line-height:5; word-spacing:40px; transform:rotate(-20deg) scale(1.5); }
+  .filebtn { display:block; text-align:center; padding:10px 12px; margin-top:8px; border:1px solid var(--line); border-radius:11px; background:var(--card); cursor:pointer; }
 </style>
 </head>
 <body>
@@ -117,7 +118,6 @@ function loading(d) {
 }
 
 async function api(action, id, extra) {
-  // စာမျက်နှာ ပြောင်းတဲ့ တောင်းဆိုမှုတွေအတွက်ပဲ loading ပြ
   const big = ["home", "novel", "chapter", "library"].includes(action) && !extra?.peek;
   if (big) loading(1);
   try {
@@ -126,16 +126,20 @@ async function api(action, id, extra) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initData: tg.initData, action, id, ...extra }),
     });
-    const data = await res.json();
-    if (data.error || !res.ok) throw new Error(data.error || data.message || res.status);
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (!res.ok || data?.error) throw new Error(data?.error || data?.message || res.status);
     return data;
   } finally { if (big) loading(-1); }
 }
 
 function explain(e) {
-  const m = e.message;
+  const m = String(e.message || "");
   if (e instanceof TypeError) return "Internet ချိတ်ဆက်မှုကို စစ်ပြီး ပြန်စမ်းပါ။";
-  if (/expired_auth_date|hash_mismatch|missing_init_data/.test(m)) return "App ကို ပိတ်ပြီး Bot ထဲကနေ ပြန်ဖွင့်ပါ။";
+  if (/missing_bot_token/.test(m)) return "Server မှာ Bot Token မထည့်ရသေးပါ။ Admin ကို ဆက်သွယ်ပါ။";
+  if (/no_user|bad_user_id|bad_id/.test(m)) return "Telegram အကောင့် အချက်အလက် မမှန်ပါ။ Bot ထဲကနေ ပြန်ဖွင့်ပါ။";
+  if (/expired_auth_date|hash_mismatch|missing_init_data/.test(m))
+    return "App ကို ပိတ်ပြီး Bot ထဲကနေ ပြန်ဖွင့်ပါ။";
   if (m === "server_error") return "Server ဘက်မှာ အခက်အခဲ ရှိနေပါတယ်။ ခဏနေ ပြန်စမ်းပါ။";
   if (m === "locked") return "ဒီအခန်းကို မဝယ်ရသေးပါ။";
   return "အဆင်မပြေပါ: " + m;
@@ -154,7 +158,6 @@ function failed(e, retry) {
 
 const contact = () => h("button", { className: "wide", onclick: () => tg.openTelegramLink("https://t.me/AmorAeternus10") }, "👤 Admin ကို ဆက်သွယ်ရန်");
 
-// စာသားကို textContent နဲ့ပဲ ထည့် (HTML injection ကာကွယ်)
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -194,7 +197,7 @@ function show(nodes, backTo, isReader) {
 const header = () => h("div", { className: "row between" },
   h("div", { className: "brand" }, h("div", { className: "seal" }, "仙"),
     h("div", { className: "word" }, "IMMORTAL", h("small", {}, "TRANSLATIONS"))),
-  h("button", { className: "coin", onclick: topupPage }, `💰 ${coins}  ＋`));
+  h("button", { className: "coin", onclick: () => run(async () => { await topupPage(); }) }, `💰 ${coins}  ＋`));
 
 function tabs(active) {
   const items = [["🏠", "ပင်မ", home], ["📚", "ကျွန်ုပ်စာအုပ်", () => library("owned")],
@@ -236,8 +239,8 @@ async function home() {
   search.oninput = () => { limit = 30; draw(); };
   draw();
   const last = recent[0];
-  const top = novels.find((n) => n.chapters);  // နောက်ဆုံး update ဖြစ်တဲ့ ဝတ္ထု
-  const same = last && top && last.novel_id === top.id;  // တူရင် ကတ်တစ်ခုပဲ ပြ
+  const top = novels.find((n) => n.chapters);
+  const same = last && top && last.novel_id === top.id;
   const feature = top && h("button", { className: "feature", onclick: () => same ? read(last.chapter_id) : novel(top.id) },
     h("div", { className: "bg", style: top.cover_url ? `background-image:url("${encodeURI(top.cover_url)}")` : "" }),
     h("div", { className: "in" }, cover(top.cover_url), h("div", { className: "grow" },
@@ -256,7 +259,7 @@ async function library(kind) {
   const day = (t) => new Date(t).toLocaleDateString("en-GB");
   const why = { topup: "Coin ဖြည့်", buy_volume: "စာစဉ်ဝယ်", correction: "ပြင်ဆင်ချက်", test: "စမ်းသပ်" };
   const list = kind === "owned"
-    ? d.owned.map((o) => h("button", { className: "card", onclick: () => novel(o.novel_id) },
+    ? d.owned.map((o) => h("button", { className: "card", onclick: () => novel(o.novel_id) }, cover(o.cover_url),
         h("div", { className: "grow" }, h("div", { className: "title" }, o.novel), h("div", { className: "muted" }, `${o.volume} • ${day(o.created_at)}`))))
     : d.history.map((r) => h("div", { className: "box row between" },
         h("div", {}, why[r.reason] || r.reason, h("div", { className: "muted" }, day(r.created_at))),
@@ -274,7 +277,7 @@ async function novel(id, focus) {
   const d = await api("novel", id);
   coins = d.coins;
   const n = d.novel, vols = d.volumes;
-  const PER = 10;  // အုပ်စုတစ်ခုမှာ စာစဉ် ၁၀ ခု
+  const PER = 10;
   const groups = Math.ceil(vols.length / PER);
   const target = focus ?? d.resume?.chapter_num;
   const at = vols.findIndex((v) => target >= v.first && target <= v.last);
@@ -364,7 +367,7 @@ async function buy(v, after) {
 
 // ---------- ဖတ်ခြင်း ----------
 const seen = new Set(load("seen", []));
-let ahead = null, nextId = null;  // ကြိုဆွဲထားတဲ့ နောက်အခန်း
+let ahead = null, nextId = null;
 
 function prefetch(id) {
   if (!id || ahead?.id === id) return;
@@ -398,7 +401,7 @@ async function read(id) {
   }
 
   const text = h("div", { id: "text" }, c.paragraphs.map((p) => h("p", {}, p)));
-  const marks = [];  // ရွေးထားတဲ့ ခလုတ်ကို အရောင်ပြ
+  const marks = [];
   const style = () => {
     text.style.fontSize = prefs.size + "px";
     text.style.lineHeight = prefs.gap;
@@ -415,13 +418,13 @@ async function read(id) {
     h("div", { className: "seg" }, pick("☀️ အလင်း", "theme", "paper"), pick("📜 Sepia", "theme", "sepia"), pick("🌙 မှောင်", "theme", "night")));
   const aa = h("button", {}, "Aa");
   aa.onclick = () => (panel.hidden = !panel.hidden);
-  $("mark").textContent = `ID ${tg.initDataUnsafe.user.id}  `.repeat(120);
+  const uidMark = tg.initDataUnsafe?.user?.id ?? "?";
+  $("mark").textContent = `ID ${uidMark}  `.repeat(120);
   show([head(aa), panel, text, nav], toNovel, true);
   style();
   seen.add(c.id);
   save("seen", [...seen].slice(-3000));
   nextId = c.next;
-  // ရပ်ထားတဲ့နေရာ ပြန်သွား
   const pos = load("pos", {});
   reading = id;
   if (pos.id === id) requestAnimationFrame(() => window.scrollTo(0, pos.y));
@@ -456,24 +459,32 @@ async function topupPage() {
     return b;
   }));
   draw();
+
   const preview = h("img", { style: "max-width:100%;max-height:240px;display:none;border-radius:12px" });
-  const file = h("input", { type: "file", accept: "image/*", style: "width:100%;margin:6px 0" });
+  const file = h("input", { type: "file", accept: "image/*", hidden: true });
+  const fileBtn = h("label", { className: "filebtn" }, "🖼️ ပြေစာပုံ ရွေးရန်");
+  fileBtn.append(file);
   file.onchange = () => {
     const f = file.files[0];
     preview.style.display = f ? "block" : "none";
+    fileBtn.textContent = f ? "✅ " + f.name.slice(0, 28) : "🖼️ ပြေစာပုံ ရွေးရန်";
+    fileBtn.append(file);
     if (f) preview.src = URL.createObjectURL(f);
   };
+
   const send = h("button", { className: "primary wide", onclick: async () => {
     if (!file.files[0]) return tg.showAlert("ပြေစာပုံ အရင်ရွေးပါ။");
     if (!preview.complete || !preview.naturalWidth) return tg.showAlert("ပုံဖတ်မရပါ။ Bot Chat ထဲ ပို့ပါ။");
-    // Preview မှာ ပေါ်နေတဲ့ ပုံကိုပဲ ချုံ့ပြီး ပို့
-    const k = Math.min(1, 1600 / Math.max(preview.naturalWidth, preview.naturalHeight));
+    const k = Math.min(1, 1280 / Math.max(preview.naturalWidth, preview.naturalHeight));
     const cv = h("canvas", { width: Math.round(preview.naturalWidth * k), height: Math.round(preview.naturalHeight * k) });
     cv.getContext("2d").drawImage(preview, 0, 0, cv.width, cv.height);
     send.disabled = true;
     try {
-      const r = await api("topup", undefined, { coins: pick, image: cv.toDataURL("image/jpeg", .85).split(",")[1] });
+      const r = await api("topup", undefined, { coins: pick, image: cv.toDataURL("image/jpeg", .75).split(",")[1] });
       if (r.status === "too_many") return tg.showAlert("စစ်ဆေးဆဲ ပြေစာ ၃ ခု ရှိနေပါပြီ။");
+      if (r.status === "duplicate") return tg.showAlert("ဒီပြေစာပုံကို အရင်က ပို့ဖူးပါပြီ။");
+      if (r.status === "bad_image") return tg.showAlert("ပုံ မမှန်ပါ။ JPG ပြေစာပုံ ပြန်ရွေးပါ။");
+      if (r.status === "send_failed") return tg.showAlert("Admin ဆီ ပို့မရပါ။ ခဏနေ ပြန်စမ်းပါ။");
       if (r.status !== "ok") throw new Error(r.status);
       tg.showAlert("ပြေစာ ရပါပြီ ✅ Admin စစ်ပြီးရင် Bot က အကြောင်းကြားပါမယ်။");
       await home();
@@ -484,7 +495,7 @@ async function topupPage() {
     h("h3", {}, "၁။ ပမာဏ ရွေးပါ"), packs,
     h("h3", {}, "၂။ ဒီနံပါတ်ကို ငွေလွှဲပါ"),
     h("button", { className: "card", onclick: copy }, h("div", { className: "grow" }, h("div", { className: "title" }, PAY_NO), h("div", { className: "muted" }, "KPay / Wave • U Ye Naung")), "📋 ကူးရန်"),
-    h("h3", {}, "၃။ ပြေစာ Screenshot ထည့်ပါ"), file, preview, send,
+    h("h3", {}, "၃။ ပြေစာ Screenshot ထည့်ပါ"), fileBtn, preview, send,
     h("button", { className: "wide", onclick: () => tg.close() }, "💬 ပုံတင်မရရင် Bot Chat မှာ ပို့ရန်"), contact(),
   ], from || home);
 }
@@ -494,10 +505,8 @@ else if (!tg.initData) view.textContent = "Telegram Bot ထဲကနေ ဖွ�
 else {
   tg.ready();
   tg.expand();
-  // Telegram ရဲ့ ခေါင်းတန်းအရောင်ကို App နဲ့ ညီအောင်
   try { tg.setHeaderColor("#0d0b16"); tg.setBackgroundColor("#0d0b16"); } catch {}
   tg.BackButton.onClick(() => back && run(back));
-  // ခလုတ်နှိပ်တိုင်း တုန်ခါမှု (ဖုန်း) + iOS မှာ :active အလုပ်လုပ်စေရန်
   document.addEventListener("click", (e) => {
     if (e.target.closest("button")) tg.HapticFeedback?.impactOccurred("light");
   }, true);
