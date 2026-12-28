@@ -116,14 +116,26 @@
   }
 
   // ပုံကို သေးအောင်လုပ်ပြီး JPEG (base64) ပြောင်း
-  async function shrink(file) {
-    const img = await createImageBitmap(file);
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = el("canvas");
-    c.width = Math.round(img.width * k);
-    c.height = Math.round(img.height * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  // createImageBitmap က Android WebView တချို့မှာ မရလို့ <img> နဲ့ ဖတ်သည်
+  function shrink(file) {
+    return new Promise((done, fail) => {
+      const reader = new FileReader();
+      reader.onerror = () => fail(new Error("ပုံဖိုင် ဖတ်မရပါ"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => fail(new Error("ဒီပုံအမျိုးအစား မရပါ။ Screenshot (JPG/PNG) ကို ရွေးပါ။"));
+        img.onload = () => {
+          const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = el("canvas");
+          c.width = Math.round(img.naturalWidth * k);
+          c.height = Math.round(img.naturalHeight * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          done(c.toDataURL("image/jpeg", 0.85).split(",")[1]);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   async function topupPage() {
