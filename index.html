@@ -43,11 +43,11 @@
   tg?.expand();
   tg?.BackButton.onClick(() => back && run(back));
 
-  async function api(action, id) {
+  async function api(action, id, extra) {
     const res = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ initData: tg.initData, action, id }),
+      body: JSON.stringify({ initData: tg.initData, action, id, ...extra }),
     });
     const data = await res.json();
     if (data.error || !res.ok) throw new Error(data.error || data.message || res.status);
@@ -94,9 +94,85 @@
     const list = d.novels.map((n) =>
       item(n.title, [n.author, n.genre].filter(Boolean).join(" • "), () => volumes(n), n.cover_url));
     if (!list.length) list.push(el("p", "ဝတ္ထု မရှိသေးပါ။"));
-    const top = item("➕ Coin ဖြည့်ရန်", "ပြေစာကို Bot ဆီ ပို့ပါ", async () =>
-      tg.showAlert("KPay / Wave: 09698663776 (U Ye Naung)\n1 Coin = 100 ကျပ်\nငွေလွှဲပြီး ပြေစာ Screenshot ကို Bot Chat ထဲ ဓာတ်ပုံအဖြစ် ပို့ပါ။"));
+    const top = item("➕ Coin ဖြည့်ရန်", "KPay / Wave", topupPage);
     show("📚 Immortal Translations", [el("p", `💰 ${coins} Coin`), top, ...list], null);
+  }
+
+  const PAY_NO = "09698663776";
+  const PACKS = [5, 10, 30, 50, 100, 200, 300, 500, 1000];
+
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el("textarea", text);
+      document.body.append(t);
+      t.select();
+      const ok = document.execCommand("copy");
+      t.remove();
+      if (!ok) return tg.showAlert("ကူးမရပါ: " + text);
+    }
+    tg.HapticFeedback?.notificationOccurred("success");
+    tg.showAlert("နံပါတ် ကူးပြီးပါပြီ: " + text);
+  }
+
+  // ပုံကို သေးအောင်လုပ်ပြီး JPEG (base64) ပြောင်း
+  async function shrink(file) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = el("canvas");
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  }
+
+  async function topupPage() {
+    const number = item(`📋 ${PAY_NO}`, "KPay / Wave • U Ye Naung • နှိပ်ပြီး ကူးပါ", () => copy(PAY_NO));
+
+    const pack = el("select");
+    pack.style.cssText = "width:100%;font:inherit;padding:10px;border-radius:10px";
+    for (const c of PACKS) {
+      const o = el("option", `${c} Coin — ${(c * 100).toLocaleString("en-US")} ကျပ်`);
+      o.value = c;
+      pack.append(o);
+    }
+
+    const file = el("input");
+    file.type = "file";
+    file.accept = "image/*";
+    file.style.cssText = "width:100%;margin:8px 0;font:inherit";
+    const preview = el("img");
+    preview.style.cssText = "max-width:100%;max-height:260px;display:none;border-radius:10px";
+    file.onchange = () => {
+      const f = file.files[0];
+      preview.style.display = f ? "block" : "none";
+      if (f) preview.src = URL.createObjectURL(f);
+    };
+
+    const send = el("button", "📤 ပြေစာ ပို့မည်");
+    send.style.cssText = "width:100%;margin-top:12px";
+    send.onclick = () => run(async () => {
+      if (!file.files[0]) return tg.showAlert("ပြေစာပုံ အရင်ရွေးပါ။");
+      send.disabled = true;
+      send.textContent = "ပို့နေပါတယ်…";
+      try {
+        const r = await api("topup", undefined,
+          { coins: Number(pack.value), image: await shrink(file.files[0]) });
+        if (r.status === "too_many") return tg.showAlert("စစ်ဆေးဆဲ ပြေစာ ၃ ခု ရှိနေပါပြီ။ ခဏစောင့်ပါ။");
+        if (r.status !== "ok") throw new Error(r.status);
+        tg.showAlert("ပြေစာ ရပါပြီ ✅ Admin စစ်ပြီးရင် Bot က အကြောင်းကြားပါမယ်။");
+        await home();
+      } finally {
+        send.disabled = false;
+        send.textContent = "📤 ပြေစာ ပို့မည်";
+      }
+    });
+
+    show("➕ Coin ဖြည့်ရန်", [
+      el("p", "၁။ ဒီနံပါတ်ကို ငွေလွှဲပါ"), number,
+      el("p", "၂။ လွှဲတဲ့ ပမာဏ ရွေးပါ"), pack,
+      el("p", "၃။ ငွေလွှဲပြေစာ Screenshot ထည့်ပါ"), file, preview, send,
+    ], home);
   }
 
   async function volumes(novel) {
@@ -115,6 +191,7 @@
     const r = await api("buy", v.id);
     if (r.status === "not_enough_coins") {
       tg.showAlert(`Coin မလုံလောက်ပါ။ လက်ကျန် ${r.coins} Coin`);
+      await topupPage();
       return;
     }
     if (r.status !== "ok" && r.status !== "already_unlocked") throw new Error(r.status);
