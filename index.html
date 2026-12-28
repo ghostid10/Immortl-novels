@@ -2,249 +2,381 @@
 <html lang="my">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Immortal Translations</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0; padding: 16px; font-family: sans-serif; line-height: 1.9;
-    background: var(--tg-theme-bg-color, #fff);
-    color: var(--tg-theme-text-color, #111);
-  }
-  h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.7; }
-  button {
-    font: inherit; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer;
-    background: var(--tg-theme-secondary-bg-color, #eee);
-    color: var(--tg-theme-text-color, #111);
-  }
-  .item { display: flex; gap: 12px; align-items: center; width: 100%; margin-bottom: 8px; text-align: left; }
-  .item img { width: 56px; height: 76px; object-fit: cover; border-radius: 6px; }
-  .item small { display: block; opacity: .7; }
-  .bar { display: flex; gap: 8px; justify-content: space-between; margin: 12px 0; }
-  #reader { user-select: none; -webkit-user-select: none; }
-  #mark {
-    position: fixed; inset: 0; pointer-events: none; overflow: hidden; display: none;
-    opacity: .06; font-size: 14px; line-height: 5; word-spacing: 40px; transform: rotate(-20deg) scale(1.5);
-  }
+  :root { --bg:#f6f5fa; --card:#fff; --text:#1b1a24; --muted:#6f6c80; --line:#e6e3ee; --accent:#5b45d6; --on:#fff; --gold:#a86b00; }
+  :root.dark { --bg:#100f17; --card:#1b1926; --text:#eeecf6; --muted:#9c98b0; --line:#2c2939; --accent:#8b78ff; --on:#fff; --gold:#f2bd4b; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Pyidaungsu",system-ui,sans-serif; line-height:1.8; }
+  #view { padding:14px 14px 40px; max-width:640px; margin:0 auto; }
+  button,input,select { font:inherit; color:inherit; }
+  button { cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:12px; padding:8px 14px; }
+  button:disabled { opacity:.35; }
+  .primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:700; }
+  .wide { width:100%; margin-top:10px; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row button { white-space:nowrap; }
+  .between { justify-content:space-between; }
+  .muted { color:var(--muted); font-size:13px; }
+  h1 { font-size:19px; margin:0; } h2 { font-size:18px; margin:6px 0; line-height:1.7; } h3 { font-size:15px; margin:18px 0 8px; }
+  .coin { color:var(--gold); font-weight:700; border-radius:99px; white-space:nowrap; }
+  input[type=search],input[type=number],select { width:100%; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .tabs,.chips { display:flex; gap:8px; overflow-x:auto; margin:12px 0; }
+  .tabs button { flex:1; white-space:nowrap; }
+  .chips button { white-space:nowrap; border-radius:99px; padding:4px 14px; font-size:13px; }
+  .on { background:var(--accent); border-color:var(--accent); color:var(--on); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (min-width:520px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  .book { padding:0; overflow:hidden; text-align:left; display:flex; flex-direction:column; }
+  .cover { width:100%; aspect-ratio:2/3; object-fit:cover; display:flex; align-items:center; justify-content:center; background:linear-gradient(150deg,#3b2f80,#1b1926); color:#fff; font-size:34px; }
+  .book div.meta { padding:8px 10px 10px; }
+  .title { font-weight:700; font-size:14px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .card { display:flex; gap:12px; align-items:center; width:100%; text-align:left; margin-bottom:8px; }
+  .card .cover { width:48px; flex:none; border-radius:8px; font-size:20px; }
+  .grow { flex:1; min-width:0; }
+  .hero { display:flex; gap:14px; } .hero .cover { width:120px; flex:none; border-radius:12px; align-self:flex-start; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:12px; }
+  .clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .sub { padding:0 0 8px 12px; } .sub button { width:100%; text-align:left; margin-bottom:6px; font-size:14px; }
+  /* reader */
+  body.read { --bg:#fbfaf7; --text:#23212a; --card:#fff; --line:#e7e3da; }
+  body.read.sepia { --bg:#f3e8d2; --text:#43331f; --card:#fbf2df; --line:#e0cfae; }
+  body.read.night { --bg:#0e0d12; --text:#c9c6d4; --card:#1a1822; --line:#2a2735; }
+  #text { user-select:none; -webkit-user-select:none; padding:0 4px; }
+  #text p { margin:0 0 1em; }
+  #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--accent); z-index:3; }
+  #mark { position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; opacity:.05; font-size:14px; line-height:5; word-spacing:40px; transform:rotate(-20deg) scale(1.5); }
 </style>
 </head>
 <body>
+<div id="bar"></div>
 <div id="view">ခဏစောင့်ပါ…</div>
 <div id="mark"></div>
-
 <script>
-  const API_URL = "https://xxrquuotucezjxzabzwt.supabase.co/functions/v1/secure-api";
-  const tg = window.Telegram?.WebApp;
-  const view = document.getElementById("view");
-  const mark = document.getElementById("mark");
-  let coins = 0, size = 17, back = null, busy = false;
-  tg?.ready();
-  tg?.expand();
-  tg?.BackButton.onClick(() => back && run(back));
+const API_URL = "https://xxrquuotucezjxzabzwt.supabase.co/functions/v1/secure-api";
+const PAY_NO = "09698663776";
+const PACKS = [5, 10, 30, 50, 100, 200, 300, 500, 1000];
+const tg = window.Telegram?.WebApp;
+const $ = (id) => document.getElementById(id);
+const view = $("view");
+let coins = 0, back = null, busy = false, homeData = null, reading = null;
 
-  async function api(action, id, extra) {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ initData: tg.initData, action, id, ...extra }),
-    });
-    const data = await res.json();
-    if (data.error || !res.ok) throw new Error(data.error || data.message || res.status);
-    return data;
+// localStorage က တချို့ဖုန်းမှာ error ပေးနိုင်
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const prefs = load("prefs", { size: 17, gap: 2, theme: tg?.colorScheme === "dark" ? "night" : "paper" });
+
+async function api(action, id, extra) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ initData: tg.initData, action, id, ...extra }),
+  });
+  const data = await res.json();
+  if (data.error || !res.ok) throw new Error(data.error || data.message || res.status);
+  return data;
+}
+
+// စာသားကို textContent နဲ့ပဲ ထည့် (HTML injection ကာကွယ်)
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "onclick") e.onclick = () => run(v);
+    else if (v !== undefined && v !== false) e[k] = v;
   }
+  e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+const cover = (url) => url ? h("img", { src: url, className: "cover", loading: "lazy", alt: "" })
+                           : h("div", { className: "cover" }, "📖");
 
-  // စာသားအားလုံး textContent နဲ့ပဲ ထည့် (HTML injection ကာကွယ်)
-  function el(tag, text, cls) {
-    const e = document.createElement(tag);
-    if (text !== undefined) e.textContent = text;
-    if (cls) e.className = cls;
-    return e;
-  }
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  try { await fn(); }
+  catch (e) { tg.showAlert("Error: " + e.message); }
+  finally { busy = false; }
+}
 
-  function item(title, sub, onClick, img) {
-    const b = el("button", undefined, "item");
-    if (img) { const i = el("img"); i.src = img; i.alt = ""; b.append(i); }
-    const box = el("div", title);
-    if (sub) box.append(el("small", sub));
-    b.append(box);
-    b.onclick = () => run(onClick);
-    return b;
-  }
+function show(nodes, backTo, isReader) {
+  if (reading && !isReader) reading = null;
+  back = backTo;
+  tg.BackButton[backTo ? "show" : "hide"]();
+  document.body.className = isReader ? "read " + prefs.theme : "";
+  $("mark").style.display = isReader ? "block" : "none";
+  $("bar").style.width = "0";
+  view.replaceChildren(...nodes.flat().filter(Boolean));
+  window.scrollTo(0, 0);
+}
 
-  function show(title, nodes, backTo, reading) {
-    back = backTo;
-    tg.BackButton[backTo ? "show" : "hide"]();
-    mark.style.display = reading ? "block" : "none";
-    view.replaceChildren(el("h2", title), ...nodes);
-    window.scrollTo(0, 0);
-  }
+const header = () => h("div", { className: "row between" },
+  h("h1", {}, "Immortal Translations"),
+  h("button", { className: "coin", onclick: topupPage }, `💰 ${coins}  ＋`));
 
-  async function run(fn) {
-    if (busy) return;
-    busy = true;
-    try { await fn(); }
-    catch (e) { tg.showAlert("Error: " + e.message); }
-    finally { busy = false; }
-  }
+function tabs(active) {
+  return h("div", { className: "tabs" }, [["ဝတ္ထုများ", home], ["ကျွန်ုပ်စာအုပ်", () => library("owned")], ["Coin မှတ်တမ်း", () => library("history")]]
+    .map(([label, fn], i) => h("button", { className: i === active ? "on" : "", onclick: fn }, label)));
+}
 
-  async function home() {
-    const d = await api("home");
-    coins = d.coins;
-    const list = d.novels.map((n) =>
-      item(n.title, [n.author, n.genre].filter(Boolean).join(" • "), () => volumes(n), n.cover_url));
-    if (!list.length) list.push(el("p", "ဝတ္ထု မရှိသေးပါ။"));
-    const top = item("➕ Coin ဖြည့်ရန်", "KPay / Wave", topupPage);
-    show("📚 Immortal Translations", [el("p", `💰 ${coins} Coin`), top, ...list], null);
-  }
-
-  const PAY_NO = "09698663776";
-  const PACKS = [5, 10, 30, 50, 100, 200, 300, 500, 1000];
-
-  async function copy(text) {
-    try { await navigator.clipboard.writeText(text); }
-    catch {
-      const t = el("textarea", text);
-      document.body.append(t);
-      t.select();
-      const ok = document.execCommand("copy");
-      t.remove();
-      if (!ok) return tg.showAlert("ကူးမရပါ: " + text);
-    }
-    tg.HapticFeedback?.notificationOccurred("success");
-    tg.showAlert("နံပါတ် ကူးပြီးပါပြီ: " + text);
-  }
-
-  // Preview မှာ ပေါ်နေပြီးသား ပုံကိုပဲ သုံးသည် (ဖိုင်ကို ထပ်မဖတ်ပါ — Android တချို့မှာ ထပ်ဖတ်မရ)
-  function shrink(img) {
-    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = el("canvas");
-    c.width = Math.round(img.naturalWidth * k);
-    c.height = Math.round(img.naturalHeight * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
-  }
-
-  async function topupPage() {
-    const number = item(`📋 ${PAY_NO}`, "KPay / Wave • U Ye Naung • နှိပ်ပြီး ကူးပါ", () => copy(PAY_NO));
-
-    const pack = el("select");
-    pack.style.cssText = "width:100%;font:inherit;padding:10px;border-radius:10px";
-    for (const c of PACKS) {
-      const o = el("option", `${c} Coin — ${(c * 100).toLocaleString("en-US")} ကျပ်`);
-      o.value = c;
-      pack.append(o);
-    }
-
-    const file = el("input");
-    file.type = "file";
-    file.accept = "image/*";
-    file.style.cssText = "width:100%;margin:8px 0;font:inherit";
-    const preview = el("img");
-    preview.style.cssText = "max-width:100%;max-height:260px;display:none;border-radius:10px";
-    file.onchange = () => {
-      const f = file.files[0];
-      preview.style.display = f ? "block" : "none";
-      if (f) preview.src = URL.createObjectURL(f);
-    };
-
-    const send = el("button", "📤 ပြေစာ ပို့မည်");
-    send.style.cssText = "width:100%;margin-top:12px";
-    send.onclick = () => run(async () => {
-      if (!file.files[0]) return tg.showAlert("ပြေစာပုံ အရင်ရွေးပါ။");
-      if (!preview.complete || !preview.naturalWidth)
-        return tg.showAlert("ဒီဖုန်းမှာ ပုံဖတ်မရပါ။ အောက်က ခလုတ်နဲ့ Bot Chat ထဲ ပို့ပါ။");
-      send.disabled = true;
-      send.textContent = "ပို့နေပါတယ်…";
-      try {
-        const r = await api("topup", undefined,
-          { coins: Number(pack.value), image: shrink(preview) });
-        if (r.status === "too_many") return tg.showAlert("စစ်ဆေးဆဲ ပြေစာ ၃ ခု ရှိနေပါပြီ။ ခဏစောင့်ပါ။");
-        if (r.status !== "ok") throw new Error(r.status);
-        tg.showAlert("ပြေစာ ရပါပြီ ✅ Admin စစ်ပြီးရင် Bot က အကြောင်းကြားပါမယ်။");
-        await home();
-      } finally {
-        send.disabled = false;
-        send.textContent = "📤 ပြေစာ ပို့မည်";
-      }
-    });
-
-    const chat = el("button", "💬 Bot Chat သို့ သွားမည်");
-    chat.style.width = "100%";
-    chat.onclick = () => tg.close();
-
-    show("➕ Coin ဖြည့်ရန်", [
-      el("p", "၁။ ဒီနံပါတ်ကို ငွေလွှဲပါ"), number,
-      el("p", "၂။ လွှဲတဲ့ ပမာဏ ရွေးပါ"), pack,
-      el("p", "၃။ ငွေလွှဲပြေစာ Screenshot ထည့်ပါ"), file, preview, send,
-      el("p", "ဒီမှာ ပို့မရရင် Bot Chat ထဲ 📎 နဲ့ ပြေစာပုံ ပို့ပါ။"), chat,
-    ], home);
-  }
-
-  async function volumes(novel) {
-    const d = await api("volumes", novel.id);
-    const list = d.volumes.map((v) => item(
-      v.title,
-      v.open ? "✅ ဖတ်လို့ရပါပြီ" : `🔒 ${v.price} Coin`,
-      () => v.open ? chapters(novel, v) : buy(novel, v)));
-    show(novel.title, [el("p", `💰 ${coins} Coin`), ...list], home);
-  }
-
-  async function buy(novel, v) {
-    const ok = await new Promise((done) =>
-      tg.showConfirm(`${v.title} ကို ${v.price} Coin နဲ့ ဝယ်မလား?`, done));
-    if (!ok) return;
-    const r = await api("buy", v.id);
-    if (r.status === "not_enough_coins") {
-      tg.showAlert(`Coin မလုံလောက်ပါ။ လက်ကျန် ${r.coins} Coin`);
-      await topupPage();
-      return;
-    }
-    if (r.status !== "ok" && r.status !== "already_unlocked") throw new Error(r.status);
-    coins = r.coins;
-    tg.HapticFeedback?.notificationOccurred("success");
-    await volumes(novel);
-  }
-
-  async function chapters(novel, v) {
-    const d = await api("chapters", v.id);
-    const list = d.chapters.map((c, i) =>
-      item(`အခန်း (${c.chapter_num})`, c.title, () => read(novel, v, d.chapters, i)));
-    show(v.title, list, () => volumes(novel));
-  }
-
-  async function read(novel, v, all, i) {
-    const c = await api("chapter", all[i].id);
-    const text = el("div");
-    text.id = "reader";
-    text.style.fontSize = size + "px";
-    text.append(...c.paragraphs.map((p) => el("p", p)));
-
-    const nav = (label, fn, off) => {
-      const b = el("button", label);
-      b.disabled = off;
-      if (off) b.style.opacity = .3;
-      b.onclick = fn;
+// ---------- ပင်မ ----------
+async function home() {
+  homeData = await api("home");
+  coins = homeData.coins;
+  const { novels, recent } = homeData;
+  const grid = h("div", { className: "grid" });
+  const search = h("input", { type: "search", placeholder: "🔍 ဝတ္ထုအမည် / စာရေးသူ ရှာရန်" });
+  const genres = [...new Set(novels.flatMap((n) => (n.genre || "").split(/[•,၊]/).map((g) => g.trim()).filter(Boolean)))];
+  let genre = "", limit = 30;
+  const more = h("button", { className: "wide", onclick: () => { limit += 30; draw(); } }, "ထပ်ပြရန်");
+  const chips = h("div", { className: "chips" });
+  function draw() {
+    const q = search.value.trim().toLowerCase();
+    const list = novels.filter((n) => (!q || `${n.title} ${n.author || ""}`.toLowerCase().includes(q))
+      && (!genre || (n.genre || "").includes(genre)));
+    grid.replaceChildren(...list.slice(0, limit).map((n) =>
+      h("button", { className: "book", onclick: () => novel(n.id) }, cover(n.cover_url),
+        h("div", { className: "meta" }, h("div", { className: "title" }, n.title),
+          h("div", { className: "muted" }, n.chapters ? `အခန်း ${n.last_chapter} အထိ` : "မကြာမီ")))));
+    if (!list.length) grid.replaceChildren(h("p", { className: "muted" }, "မတွေ့ပါ။"));
+    more.style.display = list.length > limit ? "" : "none";
+    chips.replaceChildren(...["", ...genres].map((g) => {
+      const b = h("button", { className: g === genre ? "on" : "" }, g || "အားလုံး");
+      b.onclick = () => { genre = g; limit = 30; draw(); };
       return b;
-    };
-    const zoom = (step) => () => {
-      size = Math.min(28, Math.max(13, size + step));
-      text.style.fontSize = size + "px";
-    };
-    const top = el("div", undefined, "bar");
-    top.append(nav("A−", zoom(-2)), nav("A+", zoom(2)));
-    const bottom = el("div", undefined, "bar");
-    bottom.append(
-      nav("‹ ရှေ့အခန်း", () => run(() => read(novel, v, all, i - 1)), i === 0),
-      nav("နောက်အခန်း ›", () => run(() => read(novel, v, all, i + 1)), i === all.length - 1));
+    }));
+  }
+  search.oninput = () => { limit = 30; draw(); };
+  draw();
+  const last = recent[0];
+  show([header(), tabs(0),
+    last && h("button", { className: "card", onclick: () => read(last.chapter_id) }, cover(last.cover_url),
+      h("div", { className: "grow" }, h("div", { className: "muted" }, "ဆက်ဖတ်ရန်"),
+        h("div", { className: "title" }, last.title), h("div", { className: "muted" }, `အခန်း ${last.chapter_num}`)),
+      h("span", {}, "▶")),
+    search, genres.length ? chips : h("div", { className: "chips" }), grid, more], null);
+}
 
-    mark.textContent = `ID ${tg.initDataUnsafe.user.id}  `.repeat(120);
-    show(`အခန်း (${c.chapter_num}) ${c.title}`, [top, text, bottom], () => chapters(novel, v), true);
+async function library(kind) {
+  const d = await api("library");
+  const day = (t) => new Date(t).toLocaleDateString("en-GB");
+  const why = { topup: "Coin ဖြည့်", buy_volume: "စာစဉ်ဝယ်", correction: "ပြင်ဆင်ချက်", test: "စမ်းသပ်" };
+  const list = kind === "owned"
+    ? d.owned.map((o) => h("button", { className: "card", onclick: () => novel(o.novel_id) },
+        h("div", { className: "grow" }, h("div", { className: "title" }, o.novel), h("div", { className: "muted" }, `${o.volume} • ${day(o.created_at)}`))))
+    : d.history.map((r) => h("div", { className: "box row between" },
+        h("div", {}, why[r.reason] || r.reason, h("div", { className: "muted" }, day(r.created_at))),
+        h("div", { className: "coin" }, `${r.amount > 0 ? "+" : ""}${r.amount}`)));
+  show([header(), tabs(kind === "owned" ? 1 : 2),
+    list.length ? list : h("p", { className: "muted" }, "မှတ်တမ်း မရှိသေးပါ။")], home);
+}
+
+// ---------- ဝတ္ထုအသေးစိတ် ----------
+async function novel(id, focus) {
+  const d = await api("novel", id);
+  coins = d.coins;
+  const n = d.novel, vols = d.volumes;
+  const PER = 10;  // အုပ်စုတစ်ခုမှာ စာစဉ် ၁၀ ခု
+  const groups = Math.ceil(vols.length / PER);
+  const target = focus ?? d.resume?.chapter_num;
+  const at = vols.findIndex((v) => target >= v.first && target <= v.last);
+  let group = at < 0 ? 0 : Math.floor(at / PER), openId = null, newest = false;
+  const chips = h("div", { className: "chips" }), list = h("div");
+
+  function draw() {
+    chips.replaceChildren(...Array.from({ length: groups }, (_, g) => {
+      const part = vols.slice(g * PER, (g + 1) * PER);
+      const b = h("button", { className: g === group ? "on" : "" }, `${part[0].first}–${part[part.length - 1].last}`);
+      b.onclick = () => { group = g; openId = null; draw(); };
+      return b;
+    }));
+    if (newest) chips.replaceChildren(...[...chips.children].reverse());
+    const part = vols.slice(group * PER, (group + 1) * PER);
+    if (newest) part.reverse();
+    list.replaceChildren(...part.flatMap((v) => {
+      const row = h("button", { className: "card" },
+        h("div", { className: "grow" }, h("div", { className: "title" }, v.title),
+          h("div", { className: "muted" }, `အခန်း ${v.first}–${v.last}`)),
+        h("span", { className: v.open ? "muted" : "coin" }, v.is_free ? "အခမဲ့" : v.open ? "✅ ဝယ်ပြီး" : `🔒 ${v.price}`));
+      const sub = h("div", { className: "sub" });
+      row.onclick = () => run(async () => {
+        if (openId === v.id) { openId = null; return draw(); }
+        openId = v.id;
+        draw();
+      });
+      if (openId === v.id) fill(v, sub);
+      return [row, sub];
+    }));
+    if (!vols.length) list.replaceChildren(h("p", { className: "muted" }, "အခန်း မရှိသေးပါ။"));
   }
 
-  if (!tg) view.textContent = "Telegram script မတက်ပါ။ Internet/VPN စစ်ပြီး ပြန်ဖွင့်ပါ။";
-  else if (!tg.initData) view.textContent = "Telegram Bot ထဲကနေ ဖွင့်ပါ။";
-  else home().catch((e) => (view.textContent = "❌ Error: " + e.message));
+  async function fill(v, sub) {
+    try {
+      const { chapters } = await api("chapters", v.id);
+      sub.replaceChildren(
+        ...(v.open ? [] : [h("button", { className: "primary", onclick: () => buy(v, () => novel(id, v.first)) }, `ဒီစာစဉ်ဝယ်ရန် — ${v.price} Coin`)]),
+        ...chapters.map((c) => h("button", { onclick: () => read(c.id) }, `${v.open ? "" : "🔒 "}အခန်း ${c.chapter_num} — ${c.title}`)));
+    } catch (e) { sub.textContent = "Error: " + e.message; }
+  }
+
+  const jump = h("input", { type: "number", placeholder: "အခန်းနံပါတ်", inputMode: "numeric" });
+  const go = h("button", { onclick: () => {
+    const num = Number(jump.value);
+    const i = vols.findIndex((v) => num >= v.first && num <= v.last);
+    if (i < 0) return tg.showAlert("ဒီအခန်း မရှိသေးပါ။");
+    group = Math.floor(i / PER); openId = vols[i].id; draw();
+    list.scrollIntoView({ behavior: "smooth" });
+  } }, "သွားမည်");
+  const sort = h("button", { onclick: () => { newest = !newest; draw(); } }, "⇅");
+
+  const about = h("div", { className: "box clamp" }, n.description || "");
+  about.onclick = () => about.classList.toggle("clamp");
+  const start = d.resume?.chapter_id;
+  draw();
+  show([
+    h("div", { className: "hero" }, cover(n.cover_url), h("div", { className: "grow" },
+      h("h2", {}, n.title), h("div", { className: "muted" }, n.author || ""),
+      h("div", { className: "muted" }, n.genre || ""),
+      h("div", { className: "muted" }, vols.length ? `စာစဉ် ${vols.length} • အခန်း ${vols[vols.length - 1].last} အထိ` : ""),
+      h("button", { className: "coin", onclick: topupPage }, `💰 ${coins}  ＋`))),
+    vols.length && h("button", { className: "primary wide", onclick: async () => {
+      if (start) return read(start);
+      const { chapters } = await api("chapters", vols[0].id);
+      await read(chapters[0].id);
+    } }, start ? `▶ အခန်း ${d.resume.chapter_num} မှ ဆက်ဖတ်ရန်` : "▶ စဖတ်ရန်"),
+    n.description && about,
+    h("h3", {}, "စာစဉ်များ"),
+    h("div", { className: "row" }, jump, go, sort), chips, list,
+  ], home);
+}
+
+async function buy(v, after) {
+  const ok = await new Promise((done) => tg.showConfirm(`${v.title} ကို ${v.price} Coin နဲ့ ဝယ်မလား?`, done));
+  if (!ok) return;
+  const r = await api("buy", v.id);
+  if (r.status === "not_enough_coins") {
+    tg.showAlert(`Coin မလုံလောက်ပါ။ လက်ကျန် ${r.coins} Coin`);
+    return topupPage();
+  }
+  if (r.status !== "ok" && r.status !== "already_unlocked") throw new Error(r.status);
+  coins = r.coins;
+  tg.HapticFeedback?.notificationOccurred("success");
+  await after();
+}
+
+// ---------- ဖတ်ခြင်း ----------
+async function read(id) {
+  const c = await api("chapter", id);
+  if (c.status === "not_found") throw new Error("အခန်း မရှိပါ");
+  const toNovel = () => novel(c.novel_id, c.chapter_num);
+  const nav = h("div", { className: "row between" },
+    h("button", { disabled: !c.prev, onclick: () => read(c.prev) }, "‹ ရှေ့"),
+    h("button", { onclick: toNovel }, "☰ မာတိကာ"),
+    h("button", { disabled: !c.next, className: "primary", onclick: () => read(c.next) }, "နောက် ›"));
+  const title = [h("div", { className: "muted" }, c.volume.title), h("h2", {}, `အခန်း ${c.chapter_num} — ${c.title}`)];
+
+  if (c.status === "locked") {
+    coins = c.coins;
+    return show([title, h("div", { className: "box" },
+      h("h2", {}, "🔒 ဒီစာစဉ်ကို မဝယ်ရသေးပါ"),
+      h("div", { className: "muted" }, `လက်ကျန် ${coins} Coin`),
+      h("button", { className: "primary wide", onclick: () => buy(c.volume, () => read(id)) }, `${c.volume.price} Coin နဲ့ ဝယ်ဖတ်မည်`),
+      h("button", { className: "wide", onclick: topupPage }, "Coin ဖြည့်ရန်")), h("br"), nav], toNovel, true);
+  }
+
+  const text = h("div", { id: "text" }, c.paragraphs.map((p) => h("p", {}, p)));
+  const style = () => {
+    text.style.fontSize = prefs.size + "px";
+    text.style.lineHeight = prefs.gap;
+    document.body.className = "read " + prefs.theme;
+    save("prefs", prefs);
+  };
+  const tool = (label, fn) => { const b = h("button", {}, label); b.onclick = () => { fn(); style(); }; return b; };
+  const tools = h("div", { className: "chips" },
+    tool("A−", () => (prefs.size = Math.max(13, prefs.size - 1))),
+    tool("A+", () => (prefs.size = Math.min(28, prefs.size + 1))),
+    tool("↕ စာကြောင်းအကွာ", () => (prefs.gap = prefs.gap >= 2.4 ? 1.7 : +(prefs.gap + .35).toFixed(2))),
+    tool("☀️", () => (prefs.theme = "paper")), tool("📜", () => (prefs.theme = "sepia")), tool("🌙", () => (prefs.theme = "night")));
+  $("mark").textContent = `ID ${tg.initDataUnsafe.user.id}  `.repeat(120);
+  show([title, tools, text, nav], toNovel, true);
+  style();
+  // ရပ်ထားတဲ့နေရာ ပြန်သွား
+  const pos = load("pos", {});
+  reading = id;
+  if (pos.id === id) requestAnimationFrame(() => window.scrollTo(0, pos.y));
+}
+
+window.addEventListener("scroll", () => {
+  if (!reading) return;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $("bar").style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
+  save("pos", { id: reading, y: scrollY });
+});
+
+// ---------- Coin ဖြည့် ----------
+async function topupPage() {
+  const from = back;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(PAY_NO); }
+    catch {
+      const t = h("textarea", { value: PAY_NO });
+      document.body.append(t); t.select();
+      const ok = document.execCommand("copy"); t.remove();
+      if (!ok) return tg.showAlert("ကူးမရပါ: " + PAY_NO);
+    }
+    tg.showAlert("နံပါတ် ကူးပြီးပါပြီ: " + PAY_NO);
+  };
+  let pick = PACKS[1];
+  const packs = h("div", { className: "grid" });
+  const draw = () => packs.replaceChildren(...PACKS.map((c) => {
+    const b = h("button", { className: c === pick ? "on" : "" }, h("b", {}, `${c} Coin`), h("div", { style: "font-size:12px" }, `${(c * 100).toLocaleString("en-US")} ကျပ်`));
+    b.onclick = () => { pick = c; draw(); };
+    return b;
+  }));
+  draw();
+  const preview = h("img", { style: "max-width:100%;max-height:240px;display:none;border-radius:12px" });
+  const file = h("input", { type: "file", accept: "image/*", style: "width:100%;margin:6px 0" });
+  file.onchange = () => {
+    const f = file.files[0];
+    preview.style.display = f ? "block" : "none";
+    if (f) preview.src = URL.createObjectURL(f);
+  };
+  const send = h("button", { className: "primary wide", onclick: async () => {
+    if (!file.files[0]) return tg.showAlert("ပြေစာပုံ အရင်ရွေးပါ။");
+    if (!preview.complete || !preview.naturalWidth) return tg.showAlert("ပုံဖတ်မရပါ။ Bot Chat ထဲ ပို့ပါ။");
+    // Preview မှာ ပေါ်နေတဲ့ ပုံကိုပဲ ချုံ့ပြီး ပို့
+    const k = Math.min(1, 1600 / Math.max(preview.naturalWidth, preview.naturalHeight));
+    const cv = h("canvas", { width: Math.round(preview.naturalWidth * k), height: Math.round(preview.naturalHeight * k) });
+    cv.getContext("2d").drawImage(preview, 0, 0, cv.width, cv.height);
+    send.disabled = true;
+    try {
+      const r = await api("topup", undefined, { coins: pick, image: cv.toDataURL("image/jpeg", .85).split(",")[1] });
+      if (r.status === "too_many") return tg.showAlert("စစ်ဆေးဆဲ ပြေစာ ၃ ခု ရှိနေပါပြီ။");
+      if (r.status !== "ok") throw new Error(r.status);
+      tg.showAlert("ပြေစာ ရပါပြီ ✅ Admin စစ်ပြီးရင် Bot က အကြောင်းကြားပါမယ်။");
+      await home();
+    } finally { send.disabled = false; }
+  } }, "📤 ပြေစာ ပို့မည်");
+
+  show([h("h2", {}, "Coin ဖြည့်ရန်"), h("div", { className: "muted" }, `လက်ကျန် ${coins} Coin`),
+    h("h3", {}, "၁။ ပမာဏ ရွေးပါ"), packs,
+    h("h3", {}, "၂။ ဒီနံပါတ်ကို ငွေလွှဲပါ"),
+    h("button", { className: "card", onclick: copy }, h("div", { className: "grow" }, h("div", { className: "title" }, PAY_NO), h("div", { className: "muted" }, "KPay / Wave • U Ye Naung")), "📋 ကူးရန်"),
+    h("h3", {}, "၃။ ပြေစာ Screenshot ထည့်ပါ"), file, preview, send,
+    h("button", { className: "wide", onclick: () => tg.close() }, "💬 ပုံတင်မရရင် Bot Chat မှာ ပို့ရန်"),
+  ], from || home);
+}
+
+if (!tg) view.textContent = "Telegram script မတက်ပါ။ Internet/VPN စစ်ပြီး ပြန်ဖွင့်ပါ။";
+else if (!tg.initData) view.textContent = "Telegram Bot ထဲကနေ ဖွင့်ပါ။";
+else {
+  tg.ready();
+  tg.expand();
+  if (tg.colorScheme === "dark") document.documentElement.classList.add("dark");
+  tg.BackButton.onClick(() => back && run(back));
+  home().catch((e) => (view.textContent = "❌ Error: " + e.message));
+}
 </script>
 </body>
 </html>
