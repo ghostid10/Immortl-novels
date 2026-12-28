@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Immortal Translations</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; font-family: sans-serif; line-height: 1.8;
+    background: var(--tg-theme-bg-color, #fff);
+    color: var(--tg-theme-text-color, #111);
+  }
+</style>
+</head>
+<body>
+  <h2>Immortal Translations</h2>
+  <p id="status">စစ်ဆေးနေပါတယ်…</p>
+
+<script>
+  // secure-api function URL
+  const API_URL = "https://xxrquuotucezjxzabzwt.supabase.co/functions/v1/secure-api";
+
+  const tg = window.Telegram?.WebApp;
+  const status = document.getElementById("status");
+  tg?.ready();
+  tg?.expand();
+
+  async function start() {
+    if (!tg) {
+      status.textContent = "Telegram script (telegram-web-app.js) မတက်ပါ။ Internet/VPN စစ်ပြီး ပြန်ဖွင့်ပါ။";
+      return;
+    }
+    if (!tg.initData) {
+      status.textContent = "Telegram Bot ထဲကနေ ဖွင့်ပါ။";
+      return;
+    }
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData }),
+      });
+      const data = await res.json();
+      status.textContent = res.ok
+        ? `✅ မင်္ဂလာပါ ${data.user.first_name} (ID: ${data.user.id})`
+        : `❌ Error: ${data.error || data.message || res.status}`;
+    } catch (e) {
+      status.textContent = "❌ Server ကို ချိတ်မရပါ: " + e.message;
+    }
+  }
+  start();
+</script>
+</body>
+</html>
