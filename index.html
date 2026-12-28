@@ -94,7 +94,9 @@
     const list = d.novels.map((n) =>
       item(n.title, [n.author, n.genre].filter(Boolean).join(" • "), () => volumes(n), n.cover_url));
     if (!list.length) list.push(el("p", "ဝတ္ထု မရှိသေးပါ။"));
-    show("📚 Immortal Translations", [el("p", `🪙 ${coins} Coin`), ...list], null);
+    const top = item("➕ Coin ဖြည့်ရန်", "ပြေစာကို Bot ဆီ ပို့ပါ", async () =>
+      tg.showAlert("KPay / Wave: 09698663776 (U Ye Naung)\n1 Coin = 100 ကျပ်\nငွေလွှဲပြီး ပြေစာ Screenshot ကို Bot Chat ထဲ ဓာတ်ပုံအဖြစ် ပို့ပါ။"));
+    show("📚 Immortal Translations", [el("p", `💰 ${coins} Coin`), top, ...list], null);
   }
 
   async function volumes(novel) {
@@ -103,7 +105,7 @@
       v.title,
       v.open ? "✅ ဖတ်လို့ရပါပြီ" : `🔒 ${v.price} Coin`,
       () => v.open ? chapters(novel, v) : buy(novel, v)));
-    show(novel.title, [el("p", `🪙 ${coins} Coin`), ...list], home);
+    show(novel.title, [el("p", `💰 ${coins} Coin`), ...list], home);
   }
 
   async function buy(novel, v) {
