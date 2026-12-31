@@ -91,7 +91,7 @@
 </head>
 <body>
 <div id="bar"></div>
-<div id="view">ခဏစောင့်ပါ…</div>
+<div id="view">ခဏစောင့်ပါ… (Loading…)</div>
 <div id="mark"></div>
 <div id="skel" class="skel"><i></i><i></i><i></i><i></i></div>
 <script>
@@ -206,6 +206,13 @@ function tabs(active) {
 const fresh = (n) => n.updated && Date.now() - new Date(n.updated) < 3 * 864e5;
 
 // ---------- ပင်မ ----------
+// English summary (for non-Burmese readers and ad moderation)
+function about() {
+  return h("div", { className: "box" },
+    h("p", { className: "muted" }, "Burmese translations of Chinese novels. Browsing and the first part of every chapter are free."),
+    h("p", { className: "muted" }, "To read more: open a novel and a chapter, scroll to the end of the first part, then choose to watch a rewarded ad (unlocks that chapter) or buy with Coins (no ads)."));
+}
+
 // ဖတ်နည်း (ပထမဆုံးအကြိမ်မှာ ဖွင့်ပြထား)
 function guide() {
   const first = !load("guide", false);
@@ -259,7 +266,7 @@ async function home() {
     h("div", { className: "in" }, cover(top.cover_url), h("div", { className: "grow" },
       h("span", { className: "tag" }, same ? "📖 ဖတ်လက်စ" : "🔥 နောက်ဆုံးထွက်"), h("div", { className: "title" }, top.title),
       h("div", { className: "muted" }, `အခန်း ${top.last_chapter} အထိ`), h("span", { className: "go" }, same ? `အခန်း ${last.chapter_num} မှ ဆက်ဖတ် ›` : "ဖတ်မည် ›"))));
-  show([header(), guide(), feature,
+  show([header(), about(), guide(), feature,
     last && !same && h("button", { className: "card", onclick: () => read(last.chapter_id) }, cover(last.cover_url),
       h("div", { className: "grow" }, h("div", { className: "muted" }, "ဆက်ဖတ်ရန်"),
         h("div", { className: "title" }, last.title), h("div", { className: "muted" }, `အခန်း ${last.chapter_num}`)),
@@ -456,6 +463,7 @@ function adGate(me, r) {
   return h("div", { className: "box" },
     h("h2", {}, "🔒 ဒီအခန်းကို ဆက်ဖတ်ရန်"),
     h("div", { className: "muted" }, "ကြော်ငြာ တစ်ခါကြည့်ရင် ဒီအခန်း အကုန်ဖတ်လို့ရပါတယ်။"),
+    h("div", { className: "muted" }, "Watch one rewarded ad to unlock this whole chapter, or buy with Coins."),
     h("button", { className: "primary wide", onclick: () => unlock(me, r.part_index) }, "🎬 ကြော်ငြာကြည့်ပြီး ဆက်ဖတ်ရန်"),
     h("button", { className: "wide", onclick: () => buy(v, () => read(me.id)) }, `💰 ${v.price} Coin နဲ့ စာစဉ်တစ်ခုလုံး ဝယ်ရန်`),
     h("button", { className: "wide", onclick: () => fill(me, r.part_index) }, "🔄 ကြော်ငြာကြည့်ပြီးသား — ပြန်စစ်ရန်"));
