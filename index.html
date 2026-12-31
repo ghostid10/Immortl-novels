@@ -86,7 +86,7 @@
   #text { user-select:none; -webkit-user-select:none; padding:0 4px; }
   #text p { margin:0 0 1em; }
   #bar { position:fixed; top:0; left:0; height:3px; width:0; background:var(--accent); z-index:3; }
-  #mark { position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; opacity:.05; font-size:14px; line-height:5; word-spacing:40px; transform:rotate(-20deg) scale(1.5); }
+  #mark { position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; opacity:.03; font-size:12px; line-height:14; word-spacing:110px; transform:rotate(-20deg) scale(1.5); }
 </style>
 </head>
 <body>
@@ -417,7 +417,7 @@ async function read(id) {
     h("div", { className: "seg" }, pick("☀️ အလင်း", "theme", "paper"), pick("📜 Sepia", "theme", "sepia"), pick("🌙 မှောင်", "theme", "night")));
   const aa = h("button", {}, "Aa");
   aa.onclick = () => (panel.hidden = !panel.hidden);
-  $("mark").textContent = `ID ${tg.initDataUnsafe?.user?.id ?? "?"}  `.repeat(120);
+  $("mark").textContent = `${tg.initDataUnsafe?.user?.id ?? "?"}  `.repeat(40);
 
   reading = null;
   const pos = load("pos", {});  // show() က scroll ကို 0 ပြန်ထားမီ ဖတ်ထား
@@ -454,8 +454,8 @@ function adGate(me, r) {
   const v = me.meta.volume;
   prepareAd(me.id, r.part_index).catch(() => {});  // ဒီအပိုင်းဖတ်နေတုန်း ကြော်ငြာ ကြိုဆွဲ
   return h("div", { className: "box" },
-    h("h2", {}, `🔒 အပိုင်း ${r.part_index + 1} / ${r.total_parts}`),
-    h("div", { className: "muted" }, `ခန့်မှန်းဖတ်ချိန် ${Math.max(1, Math.round((r.est_read_sec || 600) / 60))} မိနစ်`),
+    h("h2", {}, "🔒 ဒီအခန်းကို ဆက်ဖတ်ရန်"),
+    h("div", { className: "muted" }, "ကြော်ငြာ တစ်ခါကြည့်ရင် ဒီအခန်း အကုန်ဖတ်လို့ရပါတယ်။"),
     h("button", { className: "primary wide", onclick: () => unlock(me, r.part_index) }, "🎬 ကြော်ငြာကြည့်ပြီး ဆက်ဖတ်ရန်"),
     h("button", { className: "wide", onclick: () => buy(v, () => read(me.id)) }, `💰 ${v.price} Coin နဲ့ စာစဉ်တစ်ခုလုံး ဝယ်ရန်`),
     h("button", { className: "wide", onclick: () => fill(me, r.part_index) }, "🔄 ကြော်ငြာကြည့်ပြီးသား — ပြန်စစ်ရန်"));
