@@ -97,7 +97,8 @@
 <script>
 const API_URL = "https://xxrquuotucezjxzabzwt.supabase.co/functions/v1/secure-api";
 const PAY_NO = "09698663776";
-const PACKS = [5, 10, 30, 50, 100, 200, 300, 500, 1000];
+const PACKS = [5, 10, 30, 50, 100, 200, 300];
+const BONUS = { 50: 5, 100: 10, 200: 30, 300: 45 };
 const tg = window.Telegram?.WebApp;
 const $ = (id) => document.getElementById(id);
 const view = $("view");
@@ -577,7 +578,7 @@ async function topupPage() {
   let pick = PACKS[1];
   const packs = h("div", { className: "grid" });
   const draw = () => packs.replaceChildren(...PACKS.map((c) => {
-    const b = h("button", { className: c === pick ? "on" : "" }, h("b", {}, `${c} Coin`), h("div", { style: "font-size:12px" }, `${(c * 100).toLocaleString("en-US")} ကျပ်`));
+    const b = h("button", { className: c === pick ? "on" : "" }, h("b", {}, BONUS[c] ? `${c + BONUS[c]} Coin 🎁` : `${c} Coin`), h("div", { style: "font-size:12px" }, `${(c * 100).toLocaleString("en-US")} ကျပ်` + (BONUS[c] ? ` (အပို ${BONUS[c]})` : "")));
     b.onclick = () => { pick = c; draw(); };
     return b;
   }));
